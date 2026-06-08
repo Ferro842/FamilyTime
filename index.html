@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FamilyTime</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Baloo+2:wght@700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --orange: #FF6B35;
+      --yellow: #FFD166;
+      --green: #06D6A0;
+      --purple: #9B5DE5;
+      --pink: #F72585;
+      --dark: #1a1a2e;
+      --dark2: #16213e;
+      --text: #2d2d44;
+      --text-light: #7b7b9a;
+      --radius: 20px;
+      --shadow: 0 8px 32px rgba(0,0,0,0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Nunito', sans-serif; background: #f5f0ff; color: var(--text); min-height: 100vh; }
+    .screen { display: none; min-height: 100vh; flex-direction: column; animation: fadeIn 0.3s ease; }
+    .screen.active { display: flex; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+```
+/* WELCOME */
+.welcome-bg { position:fixed; inset:0; z-index:0; background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460); overflow:hidden; }
+.blob { position:absolute; border-radius:50%; filter:blur(60px); opacity:0.5; animation:blobFloat 8s ease-in-out infinite; }
+.blob1 { width:300px;height:300px;background:var(--orange);top:-80px;left:-80px; }
+.blob2 { width:250px;height:250px;background:var(--purple);bottom:100px;right:-60px;animation-delay:3s; }
+.blob3 { width:200px;height:200px;background:var(--green);top:50%;left:50%;transform:translate(-50%,-50%);animation-delay:6s; }
+@keyframes blobFloat { 0%,100%{transform:translate(0,0) scale(1);} 50%{transform:translate(20px,-20px) scale(1.1);} }
+.blob3 { animation: blobFloat3 8s ease-in-out infinite 6s; }
+@keyframes blobFloat3 { 0%,100%{transform:translate(-50%,-50%) scale(1);} 50%{transform:translate(calc(-50% + 20px),calc(-50% - 20px)) scale(1.1);} }
+
+.welcome-content { position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:2rem 1.5rem; }
+.logo-wrap { text-align:center;margin-bottom:2rem; }
+.logo-icon { font-size:4rem;margin-bottom:0.5rem;display:block;animation:bounce 2s ease-in-out infinite; }
+@keyframes bounce { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-10px);} }
+.logo-title { font-family:'Baloo 2',cursive;font-size:3rem;font-weight:800;color:#fff;text-shadow:0 0 40px rgba(255,107,53,0.6);letter-spacing:-1px; }
+.logo-sub { color:rgba(255,255,255,0.7);font-size:1.1rem;margin-top:0.3rem; }
+.welcome-card { background:rgba(255,255,255,0.97);border-radius:var(--radius);padding:2rem;width:100%;max-width:400px;box-shadow:var(--shadow); }
+
+/* FIELDS */
+.field-label { display:block;font-weight:700;font-size:0.95rem;color:var(--text);margin-bottom:0.5rem; }
+.field-input { width:100%;padding:0.9rem 1.1rem;border:2.5px solid #e8e4f5;border-radius:14px;font-family:'Nunito',sans-serif;font-size:1rem;color:var(--text);outline:none;background:#faf9ff;transition:border-color 0.2s; }
+.field-input:focus { border-color:var(--orange); }
+.date-input { max-width:220px; }
+.code-input { font-size:2rem;font-weight:800;text-align:center;letter-spacing:0.5rem; }
+
+/* AGE BUTTONS */
+.age-buttons { display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:1.5rem; }
+.age-btn { display:flex;flex-direction:column;align-items:center;padding:1rem 0.5rem;border:2.5px solid #e8e4f5;border-radius:14px;background:#faf9ff;cursor:pointer;font-family:'Nunito',sans-serif;font-size:1rem;font-weight:700;color:var(--text);transition:all 0.2s;gap:0.3rem; }
+.age-btn span { font-size:0.75rem;font-weight:600;color:var(--text-light); }
+.age-btn.selected, .age-btn:hover { border-color:var(--orange);background:#fff5f0;color:var(--orange); }
+
+/* BUTTONS */
+.btn-primary { display:block;width:100%;padding:1rem;margin-top:1.2rem;background:linear-gradient(135deg,var(--orange),#ff8c42);color:#fff;border:none;border-radius:14px;font-family:'Baloo 2',cursive;font-size:1.1rem;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(255,107,53,0.35);transition:all 0.2s; }
+.btn-primary:hover { transform:translateY(-2px); }
+.btn-back { background:none;border:none;cursor:pointer;font-family:'Nunito',sans-serif;font-size:0.95rem;color:rgba(255,255,255,0.7);font-weight:700;padding:0.5rem 0; }
+.btn-share { display:block;width:100%;padding:0.9rem;background:linear-gradient(135deg,#25d366,#1da851);color:#fff;border:none;border-radius:14px;font-family:'Nunito',sans-serif;font-size:1rem;font-weight:700;cursor:pointer; }
+.btn-danger { display:block;width:100%;padding:0.9rem;background:linear-gradient(135deg,var(--pink),#c71585);color:#fff;border:none;border-radius:14px;font-family:'Nunito',sans-serif;font-size:1rem;font-weight:700;cursor:pointer; }
+.btn-fab { position:fixed;bottom:90px;right:1.5rem;padding:1rem 1.5rem;background:linear-gradient(135deg,var(--orange),#ff8c42);color:#fff;border:none;border-radius:50px;font-family:'Baloo 2',cursive;font-size:1rem;font-weight:700;cursor:pointer;box-shadow:0 4px 20px rgba(255,107,53,0.4);z-index:100; }
+
+/* SCREEN HEADER */
+.screen-header { padding:3rem 1.5rem 1.5rem;background:linear-gradient(135deg,var(--dark),var(--dark2));color:#fff; }
+.screen-header h2 { font-family:'Baloo 2',cursive;font-size:1.8rem;font-weight:800;margin:0.5rem 0 0.3rem; }
+.screen-header p { color:rgba(255,255,255,0.7);font-size:0.9rem; }
+
+/* CHOICE CARDS */
+.choice-cards { display:flex;flex-direction:column;gap:1rem;padding:1.5rem; }
+.choice-card { background:#fff;border-radius:var(--radius);padding:1.5rem;cursor:pointer;box-shadow:var(--shadow);transition:all 0.2s;border:2.5px solid transparent; }
+.choice-card:hover { border-color:var(--orange);transform:translateY(-3px); }
+.choice-icon { font-size:2.5rem;margin-bottom:0.75rem; }
+.choice-card h3 { font-size:1.1rem;font-weight:800;margin-bottom:0.3rem; }
+.choice-card p { font-size:0.875rem;color:var(--text-light); }
+
+/* FORM CARD */
+.form-card { background:#fff;border-radius:var(--radius);padding:1.5rem;margin:1.5rem;box-shadow:var(--shadow); }
+
+/* JOINED */
+.joined-content { position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:2rem; }
+.joined-card { background:rgba(255,255,255,0.97);border-radius:var(--radius);padding:2.5rem 2rem;width:100%;max-width:400px;text-align:center;box-shadow:var(--shadow); }
+.joined-icon { font-size:4rem;margin-bottom:1rem; }
+.joined-card h2 { font-family:'Baloo 2',cursive;font-size:2rem;font-weight:800;margin-bottom:0.5rem; }
+.invite-box { background:#f5f0ff;border-radius:14px;padding:1.2rem;margin-top:1.5rem; }
+.invite-box p { font-size:0.9rem;color:var(--text-light);margin-bottom:0.75rem; }
+.invite-code { font-family:'Baloo 2',cursive;font-size:2.5rem;font-weight:800;color:var(--orange);letter-spacing:0.5rem;margin-bottom:1rem; }
+
+/* HOME */
+.home-header { background:linear-gradient(135deg,var(--dark),var(--dark2));padding:3rem 1.5rem 2rem;color:#fff; }
+.home-header-top { display:flex;justify-content:space-between;align-items:flex-start; }
+.home-family-name { font-family:'Baloo 2',cursive;font-size:1.8rem;font-weight:800; }
+.home-streak { color:rgba(255,255,255,0.7);font-size:0.9rem;margin-top:0.3rem; }
+.points-label { font-size:0.75rem;color:rgba(255,255,255,0.6); }
+.points-value { font-family:'Baloo 2',cursive;font-size:3rem;font-weight:800;color:var(--yellow);line-height:1; }
+.home-body { flex:1;padding:1.5rem 1.5rem 120px;overflow-y:auto; }
+.section-title { font-family:'Baloo 2',cursive;font-size:1.2rem;font-weight:800;margin-bottom:0.75rem;color:var(--text); }
+
+/* SCOREBOARD */
+.scoreboard { display:flex;flex-direction:column;gap:0.6rem; }
+.score-item { background:#fff;border-radius:14px;padding:1rem 1.2rem;display:flex;align-items:center;gap:1rem;box-shadow:0 2px 12px rgba(0,0,0,0.06); }
+.score-rank { font-family:'Baloo 2',cursive;font-size:1.5rem;font-weight:800;width:2rem;text-align:center; }
+.score-rank.gold { color:#FFD700; }
+.score-rank.silver { color:#C0C0C0; }
+.score-rank.bronze { color:#CD7F32; }
+.score-info { flex:1; }
+.score-name { font-weight:800;font-size:1rem; }
+.score-role { font-size:0.75rem;color:var(--text-light); }
+.score-points { font-family:'Baloo 2',cursive;font-size:1.4rem;font-weight:800;color:var(--orange); }
+.score-bar-wrap { width:100%;height:6px;background:#f0eeff;border-radius:3px;margin-top:0.4rem;overflow:hidden; }
+.score-bar { height:100%;border-radius:3px;background:linear-gradient(90deg,var(--orange),var(--yellow));transition:width 0.8s ease; }
+
+/* ACTIVITIES */
+.activities-list { display:flex;flex-direction:column;gap:0.75rem; }
+.activity-item { background:#fff;border-radius:14px;padding:1rem 1.2rem;display:flex;align-items:center;gap:1rem;box-shadow:0 2px 12px rgba(0,0,0,0.06);cursor:pointer;transition:all 0.2s;border-left:4px solid var(--orange); }
+.activity-emoji { font-size:2rem; }
+.activity-info { flex:1; }
+.activity-name { font-weight:800;font-size:1rem; }
+.activity-when { font-size:0.8rem;color:var(--text-light); }
+.activity-by { font-size:0.75rem;color:var(--purple);font-weight:700; }
+.activity-start-btn { background:var(--green);color:#fff;border:none;border-radius:10px;padding:0.5rem 0.8rem;font-family:'Nunito',sans-serif;font-size:0.8rem;font-weight:700;cursor:pointer; }
+.empty-state { text-align:center;padding:2rem;color:var(--text-light);font-size:0.9rem;background:#fff;border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,0.04); }
+
+/* PLAN */
+.activity-types { display:grid;grid-template-columns:repeat(4,1fr);gap:0.5rem;margin-bottom:0.5rem; }
+.act-btn { display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0.75rem 0.3rem;border:2.5px solid #e8e4f5;border-radius:14px;background:#faf9ff;cursor:pointer;font-size:1.4rem;transition:all 0.2s;gap:0.2rem;position:relative; }
+.act-btn span { font-size:0.65rem;font-weight:700;color:var(--text-light);font-family:'Nunito',sans-serif; }
+.act-btn.selected, .act-btn:hover { border-color:var(--orange);background:#fff5f0; }
+.timeslot-buttons { display:grid;grid-template-columns:1fr 1fr;gap:0.5rem; }
+.ts-btn { padding:0.8rem 0.5rem;border:2.5px solid #e8e4f5;border-radius:14px;background:#faf9ff;cursor:pointer;font-family:'Nunito',sans-serif;font-size:0.85rem;font-weight:700;color:var(--text);transition:all 0.2s; }
+.ts-btn.selected, .ts-btn:hover { border-color:var(--purple);background:#f5f0ff;color:var(--purple); }
+.weekend-note { font-size:0.8rem;color:var(--purple);font-weight:700;margin-top:0.3rem; }
+.add-act-row { display:flex;gap:0.5rem;margin-top:0.5rem;align-items:center; }
+.btn-add { background:var(--purple);color:#fff;border:none;border-radius:12px;padding:0.75rem 1rem;font-weight:800;cursor:pointer;white-space:nowrap;font-family:'Nunito',sans-serif; }
+.act-remove { position:absolute;top:-4px;right:-4px;background:var(--pink);color:#fff;border:none;border-radius:50%;width:18px;height:18px;font-size:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0; }
+
+/* SESSION */
+.session-bg { position:fixed;inset:0;z-index:0;background:linear-gradient(135deg,#0f3460,#1a1a2e);overflow:hidden; }
+.session-content { position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:2rem;text-align:center;color:#fff; }
+.session-icon { font-size:5rem;margin-bottom:1rem;animation:bounce 2s ease-in-out infinite; }
+.session-content h2 { font-family:'Baloo 2',cursive;font-size:2.5rem;font-weight:800;margin-bottom:0.3rem; }
+.session-timer { font-family:'Baloo 2',cursive;font-size:4rem;font-weight:800;color:var(--yellow);margin:1.5rem 0;text-shadow:0 0 30px rgba(255,209,102,0.5); }
+.session-offline-msg { background:rgba(6,214,160,0.15);border:1.5px solid rgba(6,214,160,0.3);border-radius:14px;padding:1rem 1.5rem;margin:1rem 0;line-height:1.8;color:rgba(255,255,255,0.9); }
+.session-members { display:flex;gap:0.5rem;flex-wrap:wrap;justify-content:center;margin:1rem 0; }
+.member-chip { background:rgba(255,255,255,0.15);border-radius:50px;padding:0.4rem 1rem;font-size:0.85rem;font-weight:700; }
+
+/* BADGES */
+.badges-grid { display:grid;grid-template-columns:1fr 1fr;gap:1rem;padding:1.5rem; }
+.badge-card { background:#fff;border-radius:16px;padding:1.2rem;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,0.06);transition:all 0.2s; }
+.badge-card.locked { opacity:0.4;filter:grayscale(1); }
+.badge-emoji { font-size:2.5rem;margin-bottom:0.5rem; }
+.badge-name { font-weight:800;font-size:0.9rem;margin-bottom:0.2rem; }
+.badge-desc { font-size:0.75rem;color:var(--text-light); }
+
+/* SETTINGS */
+.settings-item { display:flex;justify-content:space-between;align-items:center;padding:1rem 0;border-bottom:1px solid #f0eeff;font-size:0.95rem; }
+
+/* NAV */
+.bottom-nav { position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #f0eeff;box-shadow:0 -4px 20px rgba(0,0,0,0.08);z-index:200;padding-bottom:max(env(safe-area-inset-bottom),8px);padding-top:4px; }
+.nav-btn { flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0.75rem 0.5rem;border:none;background:none;font-size:1.3rem;cursor:pointer;gap:0.2rem;color:var(--text-light);transition:color 0.2s; }
+.nav-btn span { font-size:0.65rem;font-weight:700;font-family:'Nunito',sans-serif; }
+.nav-btn.active { color:var(--orange); }
+
+/* TOAST */
+.toast { position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--dark);color:#fff;padding:0.8rem 1.5rem;border-radius:50px;font-weight:700;font-size:0.9rem;opacity:0;transition:opacity 0.3s;z-index:9999;white-space:nowrap;pointer-events:none; }
+.toast.show { opacity:1; }
+
+/* CONFETTI */
+.confetti-wrap { position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden; }
+.confetti-piece { position:absolute;width:10px;height:10px;border-radius:2px;animation:confettiFall linear forwards; }
+@keyframes confettiFall { 0%{transform:translateY(-20px) rotate(0deg);opacity:1;} 100%{transform:translateY(100vh) rotate(720deg);opacity:0;} }
+```
+
+  </style>
+</head>
+<body>
+
+<!-- SCHERM 1: WELKOM -->
+
+<div id="screen-welcome" class="screen active">
+  <div class="welcome-bg">
+    <div class="blob blob1"></div>
+    <div class="blob blob2"></div>
+    <div class="blob blob3"></div>
+  </div>
+  <div class="welcome-content">
+    <div class="logo-wrap">
+      <span class="logo-icon">🏡</span>
+      <h1 class="logo-title">FamilyTime</h1>
+      <p class="logo-sub">Minder scherm. Meer samen.</p>
+    </div>
+    <div class="welcome-card">
+      <label class="field-label">Wat is jouw naam?</label>
+      <input type="text" id="input-name" class="field-input" placeholder="bv. Emma of Papa" maxlength="20" />
+      <label class="field-label" style="margin-top:1.2rem">Hoe oud ben je?</label>
+      <div class="age-buttons">
+        <button class="age-btn" data-age="kind" onclick="selectAge(this)">👦 Kind<span>10–16 jaar</span></button>
+        <button class="age-btn" data-age="ouder" onclick="selectAge(this)">👨 Ouder<span>17+ jaar</span></button>
+      </div>
+      <button class="btn-primary" onclick="goToJoinOrCreate()">Verder →</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCHERM 2: JOIN OF CREATE -->
+
+<div id="screen-join" class="screen">
+  <div class="screen-header">
+    <button class="btn-back" onclick="goTo('screen-welcome')">← Terug</button>
+    <h2 id="join-greeting">Hoi!</h2>
+    <p>Doe je mee met een bestaand gezin of maak je een nieuw gezin aan?</p>
+  </div>
+  <div class="choice-cards">
+    <div class="choice-card" onclick="goTo('screen-create')">
+      <div class="choice-icon">🏠</div>
+      <h3>Nieuw gezin aanmaken</h3>
+      <p>Jij bent de eerste! Nodig daarna je gezin uit.</p>
+    </div>
+    <div class="choice-card" onclick="goTo('screen-joinfamily')">
+      <div class="choice-icon">🔗</div>
+      <h3>Meedoen met gezin</h3>
+      <p>Je hebt een uitnodigingscode gekregen.</p>
+    </div>
+  </div>
+</div>
+
+<!-- SCHERM 3A: GEZIN AANMAKEN -->
+
+<div id="screen-create" class="screen">
+  <div class="screen-header">
+    <button class="btn-back" onclick="goTo('screen-join')">← Terug</button>
+    <h2>Jouw gezin aanmaken</h2>
+  </div>
+  <div class="form-card">
+    <label class="field-label">Hoe heet jullie gezin?</label>
+    <input type="text" id="input-familyname" class="field-input" placeholder="bv. Familie De Vries" maxlength="30" />
+    <button class="btn-primary" onclick="createFamily()">Gezin aanmaken 🎉</button>
+  </div>
+</div>
+
+<!-- SCHERM 3B: MEEDOEN MET CODE -->
+
+<div id="screen-joinfamily" class="screen">
+  <div class="screen-header">
+    <button class="btn-back" onclick="goTo('screen-join')">← Terug</button>
+    <h2>Uitnodigingscode invoeren</h2>
+  </div>
+  <div class="form-card">
+    <label class="field-label">Voer de 6-cijferige code in</label>
+    <input type="text" id="input-joincode" class="field-input code-input" placeholder="123456" maxlength="6" inputmode="numeric" />
+    <button class="btn-primary" onclick="joinFamily()">Meedoen! 🚀</button>
+  </div>
+</div>
+
+<!-- SCHERM 4: WELKOM IN GEZIN -->
+
+<div id="screen-joined" class="screen">
+  <div class="welcome-bg">
+    <div class="blob blob1"></div>
+    <div class="blob blob2"></div>
+  </div>
+  <div class="confetti-wrap" id="confetti"></div>
+  <div class="joined-content">
+    <div class="joined-card">
+      <div class="joined-icon">🎉</div>
+      <h2 id="joined-title">Welkom!</h2>
+      <p id="joined-sub">Je bent nu onderdeel van het gezin.</p>
+      <div class="invite-box" id="invite-box" style="display:none">
+        <p>📲 Nodig je gezin uit met deze code:</p>
+        <div class="invite-code" id="invite-code-display">------</div>
+        <button class="btn-share" onclick="shareCode()">Deel via WhatsApp 💬</button>
+      </div>
+      <button class="btn-primary" onclick="goTo('screen-home')">Naar de app →</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCHERM 5: HOME -->
+
+<div id="screen-home" class="screen">
+  <div class="home-header">
+    <div class="home-header-top">
+      <div>
+        <div class="home-family-name" id="home-family-name">Familie</div>
+        <div class="home-streak">🔥 <span id="home-streak">0</span> weken op rij!</div>
+      </div>
+      <div style="text-align:right">
+        <div class="points-label">Totaal</div>
+        <div class="points-value" id="home-total-points">0</div>
+        <div class="points-label">punten</div>
+      </div>
+    </div>
+  </div>
+  <div class="home-body">
+    <div class="section-title">🏆 Scorebord</div>
+    <div class="scoreboard" id="scoreboard"><div class="empty-state">Laden...</div></div>
+    <div class="section-title" style="margin-top:1.5rem">📅 Aankomende activiteiten</div>
+    <div class="activities-list" id="activities-list"><div class="empty-state">Nog geen activiteiten gepland.<br/>Plan iets leuks! 👇</div></div>
+  </div>
+  <button class="btn-fab" onclick="goTo('screen-plan')">+ Plan activiteit</button>
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="navTo('screen-home',this)">🏠<span>Home</span></button>
+    <button class="nav-btn" onclick="navTo('screen-plan',this)">📅<span>Plannen</span></button>
+    <button class="nav-btn" onclick="navTo('screen-badges',this)">🏅<span>Badges</span></button>
+    <button class="nav-btn" onclick="navTo('screen-settings',this)">⚙️<span>Instellingen</span></button>
+  </nav>
+</div>
+
+<!-- SCHERM 6: PLANNEN -->
+
+<div id="screen-plan" class="screen">
+  <div class="screen-header">
+    <button class="btn-back" onclick="goTo('screen-home')">← Terug</button>
+    <h2>Activiteit plannen</h2>
+    <p id="plan-initiatives-left">Je hebt nog <strong>2</strong> initiatieven over deze week</p>
+  </div>
+  <div class="form-card" style="margin-bottom:100px">
+    <label class="field-label">Wat gaan jullie doen?</label>
+    <div class="activity-types" id="activity-types-grid"></div>
+    <div class="add-act-row">
+      <input type="text" id="input-new-act" class="field-input" placeholder="Voeg eigen activiteit toe..." style="margin:0;flex:1" maxlength="20" />
+      <button class="btn-add" onclick="addCustomActivityType()">+ Voeg toe</button>
+    </div>
+    <label class="field-label" style="margin-top:1.2rem">Wanneer?</label>
+    <input type="date" id="input-date" class="field-input date-input" onchange="updateTimeslots(this.value)" />
+    <label class="field-label" style="margin-top:1.2rem">Dagdeel</label>
+    <div id="timeslot-container" class="timeslot-buttons">
+      <button class="ts-btn" data-ts="Voor het eten (16-18)" onclick="selectTimeslot(this)">🍽️ Voor eten</button>
+      <button class="ts-btn" data-ts="Na het eten (18-20)" onclick="selectTimeslot(this)">🌙 Na eten</button>
+      <button class="ts-btn" data-ts="Avond (20-21)" onclick="selectTimeslot(this)">⭐ Avond</button>
+    </div>
+    <div id="weekend-note" class="weekend-note" style="display:none">🎉 Weekend! Je hebt extra dagdelen.</div>
+    <button class="btn-primary" onclick="planActivity()">Activiteit inplannen! +15 punten ⭐</button>
+  </div>
+  <nav class="bottom-nav">
+    <button class="nav-btn" onclick="navTo('screen-home',this)">🏠<span>Home</span></button>
+    <button class="nav-btn active" onclick="navTo('screen-plan',this)">📅<span>Plannen</span></button>
+    <button class="nav-btn" onclick="navTo('screen-badges',this)">🏅<span>Badges</span></button>
+    <button class="nav-btn" onclick="navTo('screen-settings',this)">⚙️<span>Instellingen</span></button>
+  </nav>
+</div>
+
+<!-- SCHERM 7: SESSIE -->
+
+<div id="screen-session" class="screen">
+  <div class="session-bg">
+    <div class="blob blob1"></div>
+    <div class="blob blob2"></div>
+  </div>
+  <div class="session-content">
+    <div class="session-icon" id="session-icon">🎲</div>
+    <h2 id="session-title">Activiteit</h2>
+    <p id="session-timeslot" style="color:rgba(255,255,255,0.7)">Dagdeel</p>
+    <div class="session-timer" id="session-timer">00:00</div>
+    <div class="session-offline-msg">📵 Social media staat op slot!<br/>Blijf offline en verdien punten!</div>
+    <div class="session-members" id="session-members"></div>
+    <button class="btn-danger" onclick="endSession()" style="max-width:300px">✅ Sessie afronden</button>
+  </div>
+</div>
+
+<!-- SCHERM 8: BADGES -->
+
+<div id="screen-badges" class="screen">
+  <div class="screen-header">
+    <h2>Jouw badges 🏅</h2>
+    <p id="badges-name">...</p>
+  </div>
+  <div class="badges-grid" id="badges-grid"></div>
+  <nav class="bottom-nav">
+    <button class="nav-btn" onclick="navTo('screen-home',this)">🏠<span>Home</span></button>
+    <button class="nav-btn" onclick="navTo('screen-plan',this)">📅<span>Plannen</span></button>
+    <button class="nav-btn active" onclick="navTo('screen-badges',this)">🏅<span>Badges</span></button>
+    <button class="nav-btn" onclick="navTo('screen-settings',this)">⚙️<span>Instellingen</span></button>
+  </nav>
+</div>
+
+<!-- SCHERM 9: INSTELLINGEN -->
+
+<div id="screen-settings" class="screen">
+  <div class="screen-header">
+    <h2>Instellingen ⚙️</h2>
+  </div>
+  <div class="form-card">
+    <div class="settings-item"><span>👤 Naam</span><strong id="settings-name">-</strong></div>
+    <div class="settings-item"><span>🏠 Gezin</span><strong id="settings-family">-</strong></div>
+    <div class="settings-item"><span>🔑 Code</span><strong id="settings-code">-</strong></div>
+    <button class="btn-share" onclick="shareCode()" style="margin-top:1rem">📲 Deel uitnodigingscode</button>
+    <button class="btn-danger" onclick="logout()" style="margin-top:1rem">Uitloggen</button>
+  </div>
+  <nav class="bottom-nav">
+    <button class="nav-btn" onclick="navTo('screen-home',this)">🏠<span>Home</span></button>
+    <button class="nav-btn" onclick="navTo('screen-plan',this)">📅<span>Plannen</span></button>
+    <button class="nav-btn" onclick="navTo('screen-badges',this)">🏅<span>Badges</span></button>
+    <button class="nav-btn active" onclick="navTo('screen-settings',this)">⚙️<span>Instellingen</span></button>
+  </nav>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://bgfhojsizjmadbhppljm.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJnZmhvanNpemptYWRiaHBwbGptIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA5MzQ5NTYsImV4cCI6MjA5NjUxMDk1Nn0.PwfG_v5Cw0rXLzu7wOuDeE2GW2S7EIlZwwm5QGoRZXI';
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let state = {
+  name:'', age:'', familyId:null, familyName:'', familyCode:'',
+  memberId:null, members:[], activities:[],
+  sessionActive:false, sessionStart:null, sessionTimer:null,
+  selectedActivity:'', selectedTimeslot:'',
+  initiativesUsedThisWeek:0,
+  activityTypes:[
+    {emoji:'🎲',name:'Bordspel',custom:false},
+    {emoji:'🎬',name:'Film thuis',custom:false},
+    {emoji:'🍿',name:'Bioscoop',custom:false},
+    {emoji:'🧗',name:'Klimbos',custom:false},
+    {emoji:'🃏',name:'Kaartspel',custom:false},
+    {emoji:'🚴',name:'Fietsen',custom:false},
+    {emoji:'🌳',name:'Wandelen',custom:false},
+  ]
+};
+
+window.addEventListener('DOMContentLoaded', async () => {
+  const saved = localStorage.getItem('ft_user');
+  if (saved) {
+    Object.assign(state, JSON.parse(saved));
+    const savedTypes = localStorage.getItem('ft_activity_types');
+    if (savedTypes) state.activityTypes = JSON.parse(savedTypes);
+    await loadHomeData();
+    goTo('screen-home');
+  }
+  const d = document.getElementById('input-date');
+  if (d) d.min = new Date().toISOString().split('T')[0];
+});
+
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+  if (id==='screen-home') loadHomeData();
+  if (id==='screen-badges') loadBadges();
+  if (id==='screen-settings') loadSettings();
+  if (id==='screen-plan') { updateInitiativesLeft(); renderActivityGrid(); resetPlanForm(); }
+}
+
+function navTo(id, btn) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  goTo(id);
+}
+
+function resetPlanForm() {
+  state.selectedActivity = '';
+  state.selectedTimeslot = '';
+  const d = document.getElementById('input-date');
+  if (d) { d.value=''; updateTimeslots(''); }
+}
+
+let selectedAge = '';
+function selectAge(btn) {
+  document.querySelectorAll('.age-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedAge = btn.dataset.age;
+}
+
+function goToJoinOrCreate() {
+  const name = document.getElementById('input-name').value.trim();
+  if (!name) { showToast('Vul je naam in! 👆'); return; }
+  if (!selectedAge) { showToast('Kies je leeftijdsgroep! 👆'); return; }
+  state.name = name;
+  state.age = selectedAge;
+  document.getElementById('join-greeting').textContent = 'Hoi ' + name + '! 👋';
+  goTo('screen-join');
+}
+
+async function createFamily() {
+  const familyName = document.getElementById('input-familyname').value.trim();
+  if (!familyName) { showToast('Vul een gezinsnaam in! 👆'); return; }
+  const code = Math.floor(100000 + Math.random() * 900000).toString();
+  try {
+    const { data: family, error: fErr } = await db.from('families').insert({name:familyName,code}).select().single();
+    if (fErr) throw fErr;
+    const { data: member, error: mErr } = await db.from('members').insert({family_id:family.id,name:state.name,role:state.age,points:0,initiatives_used:0}).select().single();
+    if (mErr) throw mErr;
+    state.familyId=family.id; state.familyName=familyName; state.familyCode=code; state.memberId=member.id;
+    saveState();
+    document.getElementById('joined-title').textContent = 'Welkom, ' + state.name + '! 🎉';
+    document.getElementById('joined-sub').textContent = familyName + ' is aangemaakt!';
+    document.getElementById('invite-box').style.display = 'block';
+    document.getElementById('invite-code-display').textContent = code;
+    showConfetti(); goTo('screen-joined');
+  } catch(err) { console.error(err); showToast('Oeps! Probeer het opnieuw.'); }
+}
+
+async function joinFamily() {
+  const code = document.getElementById('input-joincode').value.trim();
+  if (code.length !== 6) { showToast('Vul een 6-cijferige code in! 👆'); return; }
+  try {
+    const { data: family, error: fErr } = await db.from('families').select('*').eq('code',code).single();
+    if (fErr || !family) { showToast('Code niet gevonden!'); return; }
+    const { data: member, error: mErr } = await db.from('members').insert({family_id:family.id,name:state.name,role:state.age,points:0,initiatives_used:0}).select().single();
+    if (mErr) throw mErr;
+    state.familyId=family.id; state.familyName=family.name; state.familyCode=family.code; state.memberId=member.id;
+    saveState();
+    document.getElementById('joined-title').textContent = 'Welkom bij ' + family.name + '! 🎉';
+    document.getElementById('joined-sub').textContent = 'Je doet nu mee!';
+    document.getElementById('invite-box').style.display = 'none';
+    showConfetti(); goTo('screen-joined');
+  } catch(err) { console.error(err); showToast('Oeps! Probeer het opnieuw.'); }
+}
+
+async function loadHomeData() {
+  if (!state.familyId) return;
+  document.getElementById('home-family-name').textContent = state.familyName;
+  try {
+    const { data: members } = await db.from('members').select('*').eq('family_id',state.familyId).order('points',{ascending:false});
+    state.members = members || [];
+    const total = state.members.reduce((s,m) => s+(m.points||0), 0);
+    document.getElementById('home-total-points').textContent = total;
+    renderScoreboard(state.members);
+    const today = new Date().toISOString().split('T')[0];
+    const { data: activities } = await db.from('activities').select('*').eq('family_id',state.familyId).gte('date',today).neq('status','voltooid').order('date',{ascending:true}).order('created_at',{ascending:true}).limit(10);
+    state.activities = activities || [];
+    renderActivities(state.activities);
+  } catch(err) { console.error(err); }
+}
+
+const medals = ['🥇','🥈','🥉'];
+const rankClass = ['gold','silver','bronze'];
+function renderScoreboard(members) {
+  const el = document.getElementById('scoreboard');
+  if (!members.length) { el.innerHTML='<div class="empty-state">Nog geen leden.</div>'; return; }
+  const max = Math.max(...members.map(m=>m.points||0), 1);
+  el.innerHTML = members.map((m,i) => {
+    const pct = Math.round(((m.points||0)/max)*100);
+    const isMe = m.id === state.memberId;
+    return '<div class="score-item" style="'+(isMe?'border:2.5px solid var(--orange);':'')+'">'+
+      '<div class="score-rank '+(rankClass[i]||'')+'">'+( medals[i]||(i+1))+'</div>'+
+      '<div class="score-info">'+
+        '<div class="score-name">'+m.name+(isMe?' (jij)':'')+'</div>'+
+        '<div class="score-role">'+(m.role==='kind'?'👦 Kind':'👨 Ouder')+'</div>'+
+        '<div class="score-bar-wrap"><div class="score-bar" style="width:'+pct+'%"></div></div>'+
+      '</div>'+
+      '<div class="score-points">'+(m.points||0)+'</div>'+
+    '</div>';
+  }).join('');
+}
+
+const actEmojis = {'Bordspel':'🎲','Film thuis':'🎬','Bioscoop':'🍿','Klimbos':'🧗','Kaartspel':'🃏','Fietsen':'🚴','Wandelen':'🌳'};
+function renderActivities(activities) {
+  const el = document.getElementById('activities-list');
+  if (!activities.length) { el.innerHTML='<div class="empty-state">Nog geen activiteiten gepland.<br/>Plan iets leuks! 👇</div>'; return; }
+  el.innerHTML = activities.map(a => {
+    const emoji = actEmojis[a.type] || '🎯';
+    const date = new Date(a.date+'T12:00:00').toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
+    return '<div class="activity-item" onclick="startSession(\''+a.id+'\',\''+a.type+'\',\''+a.timeslot+'\')">'+
+      '<div class="activity-emoji">'+emoji+'</div>'+
+      '<div class="activity-info">'+
+        '<div class="activity-name">'+a.type+'</div>'+
+        '<div class="activity-when">📅 '+date+' · '+a.timeslot+'</div>'+
+        '<div class="activity-by">Gepland door '+a.planned_by+'</div>'+
+      '</div>'+
+      '<button class="activity-start-btn">Start! ▶</button>'+
+    '</div>';
+  }).join('');
+}
+
+function renderActivityGrid() {
+  const grid = document.getElementById('activity-types-grid');
+  if (!grid) return;
+  grid.innerHTML = state.activityTypes.map(a =>
+    '<div style="position:relative">'+
+      '<button class="act-btn '+(state.selectedActivity===a.name?'selected':'')+'" data-act="'+a.name+'" onclick="selectActivity(this)">'+
+        a.emoji+'<span>'+a.name+'</span>'+
+      '</button>'+
+      (a.custom ? '<button class="act-remove" onclick="removeActivityType(\''+a.name+'\')">✕</button>' : '')+
+    '</div>'
+  ).join('');
+}
+
+function selectActivity(btn) {
+  document.querySelectorAll('.act-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  state.selectedActivity = btn.dataset.act;
+}
+
+function addCustomActivityType() {
+  const input = document.getElementById('input-new-act');
+  const name = input.value.trim();
+  if (!name) { showToast('Typ eerst een activiteit! 👆'); return; }
+  if (state.activityTypes.find(a => a.name.toLowerCase()===name.toLowerCase())) { showToast('Bestaat al!'); return; }
+  const emojis = ['🎯','🎨','🎭','🏊','🎸','🍕','🧩','🛹','🎤','🎪'];
+  state.activityTypes.push({emoji:emojis[Math.floor(Math.random()*emojis.length)],name,custom:true});
+  localStorage.setItem('ft_activity_types', JSON.stringify(state.activityTypes));
+  input.value = '';
+  renderActivityGrid();
+  showToast('✅ "'+name+'" toegevoegd!');
+}
+
+function removeActivityType(name) {
+  state.activityTypes = state.activityTypes.filter(a => a.name!==name);
+  localStorage.setItem('ft_activity_types', JSON.stringify(state.activityTypes));
+  if (state.selectedActivity===name) state.selectedActivity='';
+  renderActivityGrid();
+  showToast('🗑️ "'+name+'" verwijderd');
+}
+
+function selectTimeslot(btn) {
+  document.querySelectorAll('.ts-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  state.selectedTimeslot = btn.dataset.ts;
+}
+
+function updateTimeslots(dateValue) {
+  const container = document.getElementById('timeslot-container');
+  const note = document.getElementById('weekend-note');
+  state.selectedTimeslot = '';
+  const isWeekend = dateValue && ([0,6].includes(new Date(dateValue+'T12:00:00').getDay()));
+  note.style.display = isWeekend ? 'block' : 'none';
+  container.innerHTML = isWeekend
+    ? '<button class="ts-btn" data-ts="Ochtend (09-12)" onclick="selectTimeslot(this)">🌅 Ochtend</button>'+
+      '<button class="ts-btn" data-ts="Middag (12-16)" onclick="selectTimeslot(this)">☀️ Middag</button>'+
+      '<button class="ts-btn" data-ts="Voor het eten (16-18)" onclick="selectTimeslot(this)">🍽️ Voor eten</button>'+
+      '<button class="ts-btn" data-ts="Na het eten (18-20)" onclick="selectTimeslot(this)">🌙 Na eten</button>'+
+      '<button class="ts-btn" data-ts="Avond (20-21)" onclick="selectTimeslot(this)">⭐ Avond</button>'
+    : '<button class="ts-btn" data-ts="Voor het eten (16-18)" onclick="selectTimeslot(this)">🍽️ Voor eten</button>'+
+      '<button class="ts-btn" data-ts="Na het eten (18-20)" onclick="selectTimeslot(this)">🌙 Na eten</button>'+
+      '<button class="ts-btn" data-ts="Avond (20-21)" onclick="selectTimeslot(this)">⭐ Avond</button>';
+}
+
+function updateInitiativesLeft() {
+  const left = Math.max(0, 2-(state.initiativesUsedThisWeek||0));
+  document.getElementById('plan-initiatives-left').innerHTML = 'Je hebt nog <strong>'+left+'</strong> initiatieven over deze week';
+}
+
+async function planActivity() {
+  if (!state.selectedActivity) { showToast('Kies een activiteit! 👆'); return; }
+  if (!state.selectedTimeslot) { showToast('Kies een dagdeel! 👆'); return; }
+  const date = document.getElementById('input-date').value;
+  if (!date) { showToast('Kies een datum! 👆'); return; }
+  if ((state.initiativesUsedThisWeek||0) >= 2) { showToast('Je hebt al 2 initiatieven gebruikt! ⏳'); return; }
+  try {
+    const { error } = await db.from('activities').insert({family_id:state.familyId,type:state.selectedActivity,date,timeslot:state.selectedTimeslot,planned_by:state.name,planned_by_id:state.memberId,status:'gepland'});
+    if (error) throw error;
+    const bonus = state.age==='kind' ? 15 : 10;
+    await addPoints(bonus);
+    state.initiativesUsedThisWeek = (state.initiativesUsedThisWeek||0)+1;
+    saveState();
+    showToast('🎉 Gelukt! +'+bonus+' punten!');
+    goTo('screen-home');
+  } catch(err) { console.error(err); showToast('Oeps! Probeer het opnieuw.'); }
+}
+
+function startSession(actId, actType, timeslot) {
+  state.sessionActive=true; state.sessionStart=Date.now(); state.currentActivityId=actId;
+  document.getElementById('session-icon').textContent = actEmojis[actType]||'🎯';
+  document.getElementById('session-title').textContent = actType;
+  document.getElementById('session-timeslot').textContent = timeslot;
+  document.getElementById('session-members').innerHTML = state.members.map(m=>'<div class="member-chip">'+m.name+' ✅</div>').join('');
+  if (state.sessionTimer) clearInterval(state.sessionTimer);
+  state.sessionTimer = setInterval(updateTimer, 1000);
+  goTo('screen-session');
+  showToast('📵 Sessie gestart!');
+}
+
+function updateTimer() {
+  const elapsed = Math.floor((Date.now()-state.sessionStart)/1000);
+  const el = document.getElementById('session-timer');
+  if (el) el.textContent = String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0');
+}
+
+async function endSession() {
+  if (state.sessionTimer) clearInterval(state.sessionTimer);
+  state.sessionActive=false;
+  await addPoints(50);
+  if (state.currentActivityId) await db.from('activities').update({status:'voltooid'}).eq('id',state.currentActivityId);
+  showToast('🏆 Geweldig! +50 punten!');
+  goTo('screen-home');
+}
+
+async function addPoints(amount) {
+  try {
+    const { data: m } = await db.from('members').select('points').eq('id',state.memberId).single();
+    await db.from('members').update({points:(m?.points||0)+amount}).eq('id',state.memberId);
+  } catch(err) { console.error(err); }
+}
+
+const allBadges = [
+  {emoji:'⭐',name:'Initiatiefnemer',desc:'5x een activiteit voorgesteld',points:75},
+  {emoji:'🎲',name:'Spelkampioen',desc:'10 bordspellen gespeeld',points:200},
+  {emoji:'🤝',name:'Verbinder',desc:'Heel het gezin uitgenodigd',points:50},
+  {emoji:'🔥',name:'Weekstreak',desc:'3 weken op rij meegedaan',points:150},
+  {emoji:'📵',name:'Offline held',desc:'10x offline sessie voltooid',points:300},
+  {emoji:'🏆',name:'Kampioen',desc:'500 punten bereikt',points:500},
+  {emoji:'🌟',name:'Topinitiatiefnemer',desc:'20x een activiteit voorgesteld',points:250},
+  {emoji:'💪',name:'Doorzetter',desc:'30 dagen actief',points:400},
+];
+
+async function loadBadges() {
+  document.getElementById('badges-name').textContent = state.name+"'s badges";
+  const { data: m } = await db.from('members').select('points').eq('id',state.memberId).single();
+  const pts = m?.points||0;
+  document.getElementById('badges-grid').innerHTML = allBadges.map(b =>
+    '<div class="badge-card '+(pts>=b.points?'':'locked')+'">'+
+      '<div class="badge-emoji">'+b.emoji+'</div>'+
+      '<div class="badge-name">'+b.name+'</div>'+
+      '<div class="badge-desc">'+(pts>=b.points?b.desc:'🔒 '+b.points+' punten nodig')+'</div>'+
+    '</div>'
+  ).join('');
+}
+
+function loadSettings() {
+  document.getElementById('settings-name').textContent = state.name;
+  document.getElementById('settings-family').textContent = state.familyName;
+  document.getElementById('settings-code').textContent = state.familyCode;
+}
+
+function shareCode() {
+  const msg = 'Hey! Doe mee met ons FamilyTime gezin 🏡\nGebruik code: '+state.familyCode+'\nSamen offline = punten verdienen! 🏆';
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+}
+
+function logout() {
+  if (confirm('Weet je zeker dat je wilt uitloggen?')) { localStorage.removeItem('ft_user'); location.reload(); }
+}
+
+function showConfetti() {
+  const wrap = document.getElementById('confetti');
+  if (!wrap) return;
+  const colors=['#FF6B35','#FFD166','#06D6A0','#118AB2','#9B5DE5','#F72585'];
+  for (let i=0;i<60;i++) setTimeout(()=>{
+    const p=document.createElement('div'); p.className='confetti-piece';
+    p.style.cssText='left:'+Math.random()*100+'vw;background:'+colors[Math.floor(Math.random()*colors.length)]+';animation-duration:'+(2+Math.random()*2)+'s;animation-delay:'+Math.random()*0.5+'s';
+    wrap.appendChild(p); setTimeout(()=>p.remove(),4000);
+  },i*30);
+}
+
+function showToast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+function saveState() {
+  localStorage.setItem('ft_user', JSON.stringify({name:state.name,age:state.age,familyId:state.familyId,familyName:state.familyName,familyCode:state.familyCode,memberId:state.memberId,initiativesUsedThisWeek:state.initiativesUsedThisWeek||0}));
+}
+</script>
+
+</body>
+</html>
